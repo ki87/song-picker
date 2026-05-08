@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Midnight Radio</title>
+
+<style>
+
+:root{
+    --bg1:#000;
+    --bg2:#1a0000;
+    --accent:#ff2b2b;
+    --glow:rgba(255,0,0,0.4);
+}
+
+body{
+    margin:0;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-family:Arial;
+    background:linear-gradient(180deg,var(--bg1),var(--bg2));
+    color:white;
+    overflow:hidden;
+}
+
+.container{
+    width:90%;
+    max-width:650px;
+    text-align:center;
+    padding:20px;
+    border-radius:20px;
+    background:rgba(0,0,0,0.75);
+    border:1px solid rgba(255,255,255,0.08);
+}
+
+h1{
+    color:var(--accent);
+}
+
+img{
+    width:180px;
+    border-radius:12px;
+    box-shadow:0 0 20px var(--glow);
+}
+
+.vinyl{
+    width:180px;
+    height:180px;
+    margin:auto;
+    border-radius:50%;
+    background:repeating-radial-gradient(circle,#111 0 6px,#000 6px 12px);
+}
+
+.spin{
+    animation:spin 5s linear infinite;
+}
+
+@keyframes spin{
+    to{transform:rotate(360deg);}
+}
+
+button,select{
+    margin:5px;
+    padding:10px;
+    border:none;
+    border-radius:10px;
+    background:var(--accent);
+    color:white;
+    cursor:pointer;
+}
+
+button:hover{
+    opacity:0.85;
+}
+
+.bar-container{
+    display:flex;
+    justify-content:center;
+    gap:3px;
+    height:40px;
+    margin-top:10px;
+}
+
+.bar{
+    width:4px;
+    height:10px;
+    background:var(--accent);
+}
+
+/* themes */
+.theme-red{
+    --bg2:#1a0000;
+    --accent:#ff2b2b;
+    --glow:rgba(255,0,0,0.4);
+}
+
+.theme-blue{
+    --bg2:#001a33;
+    --accent:#2bb3ff;
+    --glow:rgba(0,150,255,0.4);
+}
+
+.theme-smoke{
+    --bg2:#111;
+    --accent:#aaaaaa;
+    --glow:rgba(200,200,200,0.2);
+}
+
+.theme-sunset{
+    --bg2:#2b1200;
+    --accent:#ff7a2b;
+    --glow:rgba(255,120,0,0.3);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>MIDNIGHT RADIO</h1>
+
+<div class="vinyl" id="vinyl"></div>
+
+<div id="song">Press Random</div>
+<div id="artist"></div>
+
+<img id="cover">
+
+<div class="bar-container" id="bars">
+<div class="bar"></div><div class="bar"></div><div class="bar"></div>
+<div class="bar"></div><div class="bar"></div>
+</div>
+
+<button onclick="getSong()">Random</button>
+<button onclick="toggle()">Play</button>
+
+<select onchange="setMood(this.value)">
+<option value="rock">Rock</option>
+<option value="metal">Metal</option>
+<option value="alt">Alt</option>
+<option value="dream">Dream</option>
+<option value="drive">Drive</option>
+</select>
+
+<select onchange="setTheme(this.value)">
+<option value="theme-red">Red Night</option>
+<option value="theme-blue">Neon Blue</option>
+<option value="theme-smoke">Smoke Dark</option>
+<option value="theme-sunset">Sunset</option>
+</select>
+
+<audio id="audio"></audio>
+
+</div>
+
+<script>
+
+let audio=document.getElementById("audio");
+let vinyl=document.getElementById("vinyl");
+
+let mood="rock";
+let preview="";
+let history=[];
+
+/* themes */
+function setTheme(t){
+document.body.className=t;
+}
+
+/* music engine */
+function query(m){
+
+const map={
+rock:"guns n roses foo fighters nirvana acdc rock",
+metal:"pantera metallica slayer megadeth heavy metal",
+alt:"arctic monkeys the neighbourhood indie rock",
+dream:"cigarettes after sex beach house ambient chill",
+drive:"frank ocean lana del rey night drive synthwave"
+};
+
+return map[m];
+}
+
+/* safe fetch */
+async function getSong(){
+
+try{
+
+const res=await fetch(
+`https://itunes.apple.com/search?term=${encodeURIComponent(query(mood))}&entity=song&limit=40`
+);
+
+const data=await res.json();
+if(!data.results.length) return;
+
+let song=data.results[Math.floor(Math.random()*data.results.length)];
+
+if(history.includes(song.trackName)) return;
+
+history.push(song.trackName);
+if(history.length>25) history.shift();
+
+document.getElementById("song").innerText=song.trackName;
+document.getElementById("artist").innerText=song.artistName;
+
+document.getElementById("cover").src=
+song.artworkUrl100.replace("100x100","300x300");
+
+preview=song.previewUrl;
+
+audio.pause();
+
+if(preview){
+audio.src=preview;
+audio.play().catch(()=>{});
+vinyl.classList.add("spin");
+}
+
+}catch(e){
+console.log("safe error handled");
+}
+
+}
+
+/* play */
+function toggle(){
+
+if(!preview) return;
+
+if(audio.paused){
+audio.play();
+vinyl.classList.add("spin");
+}else{
+audio.pause();
+vinyl.classList.remove("spin");
+}
+
+}
+
+/* simple visualizer (safe fake, no crash) */
+setInterval(()=>{
+
+document.querySelectorAll(".bar").forEach(b=>{
+b.style.height=(10+Math.random()*25)+"px";
+});
+
+},150);
+
+audio.addEventListener("ended",()=>{
+vinyl.classList.remove("spin");
+});
+
+</script>
+
+</body>
+</html>
